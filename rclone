@@ -201,26 +201,20 @@ systemctl enable kvmswap >/dev/null 2>&1
 
 sleep 1
 mkdir -p /root/.config/rclone/
+# Drive remote configuration.
+# NOTE: the service-account credential is intentionally NOT stored in this repo.
+# Place your own Google service-account JSON at the path below before running.
+RCLONE_SA_JSON="/root/.config/rclone/cendrawasih.json"
+if [ ! -f "$RCLONE_SA_JSON" ]; then
+  echo "Missing service-account file: $RCLONE_SA_JSON" >&2
+  echo "Copy your own service-account JSON there and re-run this script." >&2
+fi
 cat > /root/.config/rclone/rclone.conf <<EOF
 [cendrawasih]
 type = drive
 scope = drive
-team_drive = 0AL4IDbuID-syUk9PVA
+team_drive = YOUR_TEAM_DRIVE_ID
 service_account_file = /root/.config/rclone/cendrawasih.json
-root_folder_id = 1YmZ7pN5mPaNuwy5O-qd95BT1NhrKrE2p
-EOF
-cat > /root/.config/rclone/cendrawasih.json <<EOF
-{
-  "type": "service_account",
-  "project_id": "kvm-provisioning",
-  "private_key_id": "077829558998466c45801d75689818db41a1da2a",
-  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQCmZkRFCj6MKOY8\nB/oaNCEuD9uH95jOL0jxaOsG2b1/WbfAte13vWBrpk3WE89iTyPmw9SCkUPu1EiQ\nZPSFvHdI4mikNodeIDdoMkm0/imhavU8O0Tjw/wmUmTLz9aU5CiMer3W9vBgHJ91\nDb9UyZmmpNMDpxb/n9Bv0WKUPlw8WwxfJmYidlMob1vNYsrleZVhoXSBSogxu8mf\nQLxEU65bfqP7838gwF+wylHpTJdZ/rBZ0jyAnVliQznewGh4W2Rn/okkgOa82ftu\nusJLvEbL/dsi9jlgoXd6DCKzahzy0bs9tynfkuWHPOoYhV1umNY0JRKImZ7s+xrV\nHxeOPhxNAgMBAAECggEAEVOgc+XwrwyKiMwLLWj/NCTU5wVk+myZtlWGn48oYxc3\nAeXlD8JURMariolD33M+hEbLnTrows4vriVtAXNR98YSP63T46e2zUPrQTbz+R8X\ni8mKJK4MK/tetoryR6Jdsd8NXycVzumRaxFe5RfG8ZTDyji/CtLGfquOuGv+k7l7\nr5zSambEoz3HGfjIuy+gmieI/tjE4WY7sIaNbkYvoCm1+uxZiAdAaAEllshXx+Tk\nU5ja8zRh2g5uHSIFDCz9em62bwktECXX18YbKAD03nLxNpY4EFeMVDpE7GOziOHE\noF3jIkNBohn1Sc1W0W7YLItWnsG4LqLM3UZOZyis+wKBgQDR6gJjWHyNWBv1Fs3s\ncjBtAUSBE8dagDmOQD/jmWve6xPLLmYeJwgF/26ifkcB7JN+yHOgSpQzFI2rUZah\nvjXuTIWE8gZk385LvT8UEwwbmh83g4kXbttaSTHm6HesLYkLM1ZTqCES4jPib1dK\nDiJvXwRDZKffdPce4Ch/l7yZPwKBgQDK7pDrINAmVhWNn9VvWsHQ69vpF0b0RBuv\nTcm1hHl8dUmsUbHM02bXerFAJHefgn0cVEi86IaxiCa6uky53xCPeDF5+YjqQ7lp\nq2UzL0ybFUQrlX5zuNrnGSJES9IgEbglnBsq4SRiyLaymeg4eVP4+kws09CTWHeY\nZIKc/Bx7cwKBgHSe57i93mTAgLfHdZxZTGIjBCYaEPVMq61GMLiH8hAk1hhZrM4v\nrRt378VDFrwQ7VjQkLyK8o72aka1y1QM0vWTedKEi9zbIked2j+S3XUwSQuUfkOQ\niTk91QWOPX5gxfR9DwbnL4jINz8j0IEKHUN2rG2srD9PQkPbEWThrhwNAoGAP25E\nhApUpbcAs60DJPRkYq5mpbwt5IopcSlKZF+NLbbnmWJLxi9KFQ53uwnrDkPWYXWC\n6vFvsKxTFsjG1M6BuaajKHI0Nq2Glh4J2u7s7gi+rzTiOr/MRLIZgOmGO5nuSms6\nHrQTEIGWgcsTyBs8gTWTe+uVZYkgkNTR8snnCTsCgYBQNl0FLEGSEDwSoOKTuwIf\nGXnQs0J1j02ZO4zGkOFjKwxc+oYWAO8gY9U8GelV6CNt9vUQHRhu6fxuSyaTb47d\noutGqbPSPPgYD3uWzJZKU+eLFPj1ArONtI78XGLLhzAiPKIuftuHzamuUpfs1sqQ\nyhfdCLuYxBK1NvdsaNtbag==\n-----END PRIVATE KEY-----\n",
-  "client_email": "backup-vps@kvm-provisioning.iam.gserviceaccount.com",
-  "client_id": "104261292180896581881",
-  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-  "token_uri": "https://oauth2.googleapis.com/token",
-  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
-  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/backup-vps%40kvm-provisioning.iam.gserviceaccount.com"
-}
+root_folder_id = YOUR_ROOT_FOLDER_ID
 EOF
 exit 0
