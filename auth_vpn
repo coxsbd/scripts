@@ -1,0 +1,9 @@
+#!/bin/bash
+. /etc/openvpn/login/config.sh
+# [hardening 2026-12-24] strip SQL metacharacters from client-supplied values
+username=$(printf '%s' "${username:-}" | tr -d "\"'\\;")
+password=$(printf '%s' "${password:-}" | tr -d "\"'\\;")
+common_name=$(printf '%s' "${common_name:-}" | tr -d "\"'\\;")
+Query="SELECT user_name FROM users WHERE user_name='$username' AND auth_vpn=md5('$password') AND is_freeze='0' AND duration > 0"
+user_name=`mysql -u $USER -p$PASS -D $DB -h $HOST -sN -e "$Query"`
+[ "$user_name" != '' ] && [ "$user_name" = "$username" ] && echo "user : $username" && echo 'authentication ok.' && exit 0 || echo 'authentication failed.'; exit 1
