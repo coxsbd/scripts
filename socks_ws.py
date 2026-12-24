@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # encoding: utf-8
-import socket, threading, thread, select, signal, sys, time
+import socket, threading, _thread as thread, select, signal, sys, time
 from os import system
 system("clear")
 #conexao
@@ -14,7 +14,7 @@ BUFLEN = 8196 * 8
 TIMEOUT = 60
 MSG = 'Switching Protocol'
 DEFAULT_HOST = '0.0.0.0:1194'
-RESPONSE = "HTTP/1.1 101 " + str(MSG) + "\r\n\r\n"
+RESPONSE = ("HTTP/1.1 101 " + str(MSG) + "\r\n\r\n").encode('latin-1')
 
 class Server(threading.Thread):
     def __init__(self, host, port):
@@ -23,8 +23,8 @@ class Server(threading.Thread):
         self.host = host
         self.port = port
         self.threads = []
-	self.threadsLock = threading.Lock()
-	self.logLock = threading.Lock()
+        self.threadsLock = threading.Lock()
+        self.logLock = threading.Lock()
 
     def run(self):
         self.soc = socket.socket(socket.AF_INET)
@@ -51,9 +51,9 @@ class Server(threading.Thread):
             
     def printLog(self, log):
         self.logLock.acquire()
-        print log
+        print(log)
         self.logLock.release()
-	
+        
     def addConn(self, conn):
         try:
             self.threadsLock.acquire()
@@ -79,7 +79,7 @@ class Server(threading.Thread):
                 c.close()
         finally:
             self.threadsLock.release()
-			
+                        
 
 class ConnectionHandler(threading.Thread):
     def __init__(self, socClient, server, addr):
@@ -126,42 +126,45 @@ class ConnectionHandler(threading.Thread):
             
             if hostPort != '':
                 passwd = self.findHeader(self.client_buffer, 'X-Pass')
-				
+                                
                 if len(PASS) != 0 and passwd == PASS:
                     self.method_CONNECT(hostPort)
                 elif len(PASS) != 0 and passwd != PASS:
-                    self.client.send('HTTP/1.1 400 WrongPass!\r\n\r\n')
+                    self.client.send(b'HTTP/1.1 400 WrongPass!\r\n\r\n')
                 if hostPort.startswith(IP):
                     self.method_CONNECT(hostPort)
                 else:
-                   self.client.send('HTTP/1.1 403 Forbidden!\r\n\r\n')
+                   self.client.send(b'HTTP/1.1 403 Forbidden!\r\n\r\n')
             else:
-                print '- No X-Real-Host!'
-                self.client.send('HTTP/1.1 400 NoXRealHost!\r\n\r\n')
+                print('- No X-Real-Host!')
+                self.client.send(b'HTTP/1.1 400 NoXRealHost!\r\n\r\n')
 
         except Exception as e:
-            self.log += ' - error: ' + e.strerror
+            self.log += ' - error: ' + getattr(e, 'strerror', str(e))
             self.server.printLog(self.log)
-	    pass
+            pass
         finally:
             self.close()
             self.server.removeConn(self)
 
     def findHeader(self, head, header):
-        aux = head.find(header + ': ')
-    
+        # py3: socket buffers are bytes, header names are str
+        if isinstance(head, (bytes, bytearray)):
+            key = header.encode('latin-1') + b': '
+            sep = b':'
+            eol = b'\r\n'
+        else:
+            key, sep, eol = header + ': ', ':', '\r\n'
+        aux = head.find(key)
         if aux == -1:
             return ''
-
-        aux = head.find(':', aux)
-        head = head[aux+2:]
-        aux = head.find('\r\n')
-
+        aux = head.find(sep, aux)
+        head = head[aux + 2:]
+        aux = head.find(eol)
         if aux == -1:
             return ''
-
-        return head[:aux];
-
+        val = head[:aux]
+        return val.decode('latin-1', 'ignore') if isinstance(val, (bytes, bytearray)) else val
     def connect_target(self, host):
         i = host.find(':')
         if i != -1:
@@ -180,7 +183,7 @@ class ConnectionHandler(threading.Thread):
         self.target.connect(address)
 
     def method_CONNECT(self, path):
-    	self.log += ' - CONNECT ' + path
+        self.log += ' - CONNECT ' + path
         self.connect_target(path)
         self.client.sendall(RESPONSE)
         self.client_buffer = ''
@@ -198,20 +201,20 @@ class ConnectionHandler(threading.Thread):
                 error = True
             if recv:
                 for in_ in recv:
-		    try:
+                    try:
                         data = in_.recv(BUFLEN)
                         if data:
-			    if in_ is self.target:
-				self.client.send(data)
+                            if in_ is self.target:
+                                self.client.send(data)
                             else:
                                 while data:
                                     byte = self.target.send(data)
                                     data = data[byte:]
 
                             count = 0
-			else:
-			    break
-		    except:
+                        else:
+                            break
+                    except:
                         error = True
                         break
             if count == TIMEOUT:
@@ -223,17 +226,17 @@ class ConnectionHandler(threading.Thread):
 
 
 def main(host=IP, port=PORT):
-    print "\033[0;34mâ”"*8,"\033[1;32m PROXY SOCKS","\033[0;34mâ”"*8,"\n"
-    print "\033[1;33mIP:\033[1;32m " + IP
-    print "\033[1;33mPORTA:\033[1;32m " + str(PORT) + "\n"
-    print "\033[0;34mâ”"*10,"\033[1;32m Firenet","\033[0;34mâ”\033[1;37m"*11,"\n"
+    print("\033[0;34mâ”"*8,"\033[1;32m PROXY SOCKS","\033[0;34mâ”"*8,"\n")
+    print("\033[1;33mIP:\033[1;32m " + IP)
+    print("\033[1;33mPORTA:\033[1;32m " + str(PORT) + "\n")
+    print("\033[0;34mâ”"*10,"\033[1;32m Firenet","\033[0;34mâ”\033[1;37m"*11,"\n")
     server = Server(IP, PORT)
     server.start()
     while True:
         try:
             time.sleep(2)
         except KeyboardInterrupt:
-            print '\nClosing...'
+            print('\nClosing...')
             server.close()
             break
 if __name__ == '__main__':

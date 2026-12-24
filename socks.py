@@ -154,16 +154,23 @@ class ConnectionHandler(threading.Thread):
             self.server.removeConn(self)
 
     def findHeader(self, head, header):
-        aux = head.find(header + ': ')
+        # py3: socket buffers are bytes, header names are str
+        if isinstance(head, (bytes, bytearray)):
+            key = header.encode('latin-1') + b': '
+            sep = b':'
+            eol = b'\r\n'
+        else:
+            key, sep, eol = header + ': ', ':', '\r\n'
+        aux = head.find(key)
         if aux == -1:
             return ''
-        aux = head.find(':', aux)
-        head = head[aux+2:]
-        aux = head.find('\r\n')
+        aux = head.find(sep, aux)
+        head = head[aux + 2:]
+        aux = head.find(eol)
         if aux == -1:
             return ''
-        return head[:aux]
-
+        val = head[:aux]
+        return val.decode('latin-1', 'ignore') if isinstance(val, (bytes, bytearray)) else val
     def connect_target(self, host):
         i = host.find(':')
         if i != -1:
