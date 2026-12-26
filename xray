@@ -1,12 +1,16 @@
 #!/bin/bash
-if [ "$(systemctl is-active xray.service)" = failed ];
-then
-service xray restart
-systemctl restart xray
-fi
-
-if [ "$(systemctl is-active nginx.service)" = failed ];
-then
-service nginx restart
-systemctl restart nginx
-fi
+# xray / nginx watchdog.
+#
+# The previous version restarted only when `systemctl is-active` returned exactly
+# "failed". A unit that exits on a config error, or that is between restart
+# attempts, reports "inactive"/"activating" instead - the panel shows INACTIVE
+# and nothing ever brought the service back. It also ran both "service restart"
+# (which is not a valid invocation) and in the CRLF build failed to start at all
+# ("bad interpreter: /bin/bash^M").
+for unit in xray.service nginx.service; do
+  state=$(systemctl is-active "$unit" 2>/dev/null)
+  [ "$state" = "active" ] && continue
+  systemctl reset-failed "$unit" >/dev/null 2>&1
+  systemctl restart "$unit" >/dev/null 2>&1
+done
+exit 0

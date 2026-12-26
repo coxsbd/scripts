@@ -1,0 +1,25 @@
+# Linux targets only: CRLF in a shell script or a daemon config breaks the
+# interpreter/shebang and the config parser on the node.
+* text=auto eol=lf
+*.sh text eol=lf
+squid3 text eol=lf
+xray text eol=lf
+nana text eol=lf
+hysteria.sh text eol=lf
+install_server.sh text eol=lf
+*.conf text eol=lf
+sshd_config text eol=lf
+monitorz text eol=lf
+monitorzzz text eol=lf
+*.tar.gz binary
+*.tgz binary
+*.zip binary
+*.deb binary
+dnstt-client binary
+dnstt-server binary
+udpServer binary
+badvpn-udpgw64 binary
+Python-2.7.18.tgz binary
+Xray-linux-64.zip binary
+squid-3.1.23.tar.gz binary
+vnstat-2.13.tar.gz binary
