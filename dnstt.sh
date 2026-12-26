@@ -635,20 +635,33 @@ net.core.netdev_max_backlog = 4000
 net.ipv4.ip_local_port_range = 1024 65000
 net.ipv4.tcp_max_syn_backlog = 16384" > /etc/sysctl.conf
 sysctl -p
-iptables -F; iptables -X; iptables -Z
-iptables -F
-iptables -X
-iptables -t nat -F
-iptables -t nat -X
-iptables -t mangle -F
-iptables -t mangle -X
 sed -i 's/ENABLED=0/ENABLED=1/g' /etc/default/stunnel4
-iptables -A INPUT -i eth0 -p udp --dport 53 -j ACCEPT
-iptables -A INPUT -i eth0 -p udp --dport 5300 -j ACCEPT
-iptables -A INPUT -i ens3 -p udp --dport 53 -j ACCEPT
-iptables -A INPUT -i ens3 -p udp --dport 5300 -j ACCEPT
-iptables -A PREROUTING -t nat -i eth0 -p udp --dport 53 -j REDIRECT --to-port 5300
-iptables -A PREROUTING -t nat -i ens3 -p udp --dport 53 -j REDIRECT --to-port 5300
+
+# This used to start with "iptables -F; iptables -X; iptables -Z" plus flush of
+# the nat and mangle tables. On a live node that wiped the hysteria port-hop
+# DNAT (udp/10000-50000 -> 5666) and the VPN MASQUERADE rules, so clients using
+# port hopping or routing through the tunnel stopped working while every other
+# service still looked healthy. Rules are now added idempotently instead of
+# flushing the whole ruleset, and the hop + NAT rules are re-asserted.
+DNSTT_IFACE="$(ip route show default 2>/dev/null | awk '{print $5; exit}')"
+[ -n "$DNSTT_IFACE" ] || DNSTT_IFACE=eth0
+
+add_rule() { # table chain rule...
+  _t="$1"; _c="$2"; shift 2
+  iptables -t "$_t" -C "$_c" "$@" 2>/dev/null || iptables -t "$_t" -A "$_c" "$@"
+}
+
+add_rule filter INPUT -i "$DNSTT_IFACE" -p udp --dport 53 -j ACCEPT
+add_rule filter INPUT -i "$DNSTT_IFACE" -p udp --dport 5300 -j ACCEPT
+add_rule nat PREROUTING -i "$DNSTT_IFACE" -p udp --dport 53 -j REDIRECT --to-ports 5300
+
+# keep hysteria port hopping and the VPN NAT intact
+add_rule nat PREROUTING -i "$DNSTT_IFACE" -p udp --dport 10000:50000 -j DNAT --to-destination :5666
+for _net in 10.20.0.0/22 10.30.0.0/22; do
+  add_rule nat POSTROUTING -s "$_net" -o "$DNSTT_IFACE" -j MASQUERADE
+done
+
+{ netfilter-persistent save || iptables-save > /etc/iptables_rules.v4; } >/dev/null 2>&1
 
 cat <<\EOM >/root/auto
 #!/bin/bash
